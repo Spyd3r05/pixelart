@@ -49,6 +49,7 @@ main {
 
 canvas {
     flex: 0 0 auto;
+    align-self: flex-start;
     display: block;
     width: auto;
     height: auto;

@@ -251,8 +251,10 @@ function clearTraceOverlay() {
 
 function getCellFromMouse(event) {
   const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
+  if (!rect.width || !rect.height) return null;
+
+  const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+  const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
 
   const col = Math.floor((x - gridOriginX) / cellSize);
   const row = Math.floor((y - gridOriginY) / cellSize);
