@@ -464,9 +464,14 @@ function render() {
       }
       ctx.restore();
 
-      ctx.strokeStyle = "#d6c9af";
-      ctx.lineWidth = 0.65;
-      ctx.strokeRect(cellX, cellY, cellSize, cellSize);
+      if (showGridGuides) {
+        ctx.save();
+        ctx.strokeStyle = "#3d3529";
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = 0.65;
+        ctx.strokeRect(cellX, cellY, cellSize, cellSize);
+        ctx.restore();
+      }
     }
   }
 
@@ -604,6 +609,12 @@ document.querySelectorAll(".anchor-btn").forEach((button) => {
 document.getElementById("undo-btn").addEventListener("click", undo);
 document.getElementById("redo-btn").addEventListener("click", redo);
 document.getElementById("delete-btn").addEventListener("click", deleteSavedArtwork);
+document.getElementById("grid-guides-toggle").addEventListener("click", (event) => {
+  showGridGuides = !showGridGuides;
+  event.currentTarget.textContent = showGridGuides ? "Hide Cell Guides" : "Show Cell Guides";
+  event.currentTarget.setAttribute("aria-pressed", String(showGridGuides));
+  render();
+});
 document.getElementById("clear-trace-btn").addEventListener("click", clearTraceOverlay);
 document.getElementById("open-color-btn").addEventListener("click", openColorModal);
 document.getElementById("close-color-btn").addEventListener("click", closeColorModal);

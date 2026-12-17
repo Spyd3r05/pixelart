@@ -17,6 +17,7 @@ A desktop-first browser app for detailed pixel art, charted crochet patterns, an
 - Eraser tool — clear cells back to white
 - Fill tool — flood-fill contiguous regions
 - Progress tracker — click a row to highlight it and dim the rest of the grid
+- Subtle cell guides — hide or show grid lines in the editor; pattern-sheet PNG exports retain their guide lines
 - Color palette — preset swatches plus a custom color picker
 - Color picker modal — press `C` to open an aligned, labeled palette without scrolling
 - Preset and custom grid sizing — 16x16, 32x32, 64x64, 96x96, 128x128, and custom dimensions
