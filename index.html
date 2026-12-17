@@ -138,6 +138,7 @@
                     <input id="import-height" type="number" min="8" max="150" step="1" value="32" />
                 </label>
             </div>
+            <p class="import-fit-hint">Auto-Plot keeps the full image in view; unused cells stay white.</p>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #8a7d6b; cursor: pointer;">
                 <input type="checkbox" id="import-aspect-lock" checked /> Maintain Aspect Ratio
             </label>
@@ -150,6 +151,10 @@
                     <input type="radio" name="import-mode" value="trace" /> Reference / Trace Overlay
                 </label>
             </div>
+            <label id="import-color-limit-control" class="import-color-limit-control" for="import-max-colors">
+                Maximum colors (2-64)
+                <input id="import-max-colors" type="number" min="2" max="64" step="1" value="16" />
+            </label>
             <button id="confirm-import-btn" class="secondary-btn" type="button" style="width: 100%; padding: 12px; background-color: #b0603a; color: #f5f0e8; font-weight: bold; border: none;">Process & Import</button>
         </div>
     </section>
