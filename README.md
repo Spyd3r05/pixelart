@@ -30,24 +30,7 @@ A desktop-first browser app for detailed pixel art, charted crochet patterns, an
 - PNG export — download a numbered pattern sheet built for crochet, tapestry, and pixel reference work
 
 ## Future pixel art features to explore
-The editor already supports a strong drawing workflow, but there are many upgrades that would make it even more useful for detailed art, animation, and pattern planning. This list is a working roadmap for future changes.
-
-- Mirror and flip tools — horizontally, vertically, and diagonally mirror the selected pixels or the whole canvas.
-- Symmetry drawing — enable horizontal, vertical, or quadrant symmetry while painting to speed up character and motif design.
-- Shape tools — draw rectangles, ellipses, lines, and perfect circles with adjustable stroke widths.
-- Selection tools — click-drag to select an area, then move, copy, duplicate, or clear it.
-- Eyedropper tool — sample a color directly from any painted pixel on the grid.
-- Color replacement — recolor all matching pixels in a region or across the whole canvas.
-- Layer support — add multiple editable layers for character art, shading, and guide overlays.
-- Animation frames — create sprite sheets or short looping frame sequences for game art and pixel motion tests.
-- Palette management — save named custom swatches, import/export palettes, and organize favorite colors.
-- Zoom and pan controls — zoom into large projects and navigate oversized art without losing precision.
-- Grid overlays and snap guides — display rulers, crosshair guides, and alignment lines for exact placement.
-- Transparency and alpha editing — use checkerboard backgrounds and semi-transparent colors for layered effects.
-- Tile repeat and seamless pattern tools — preview tiled patterns and repeat art across a larger canvas.
-- Dithering and gradient fills — add texture and shading options for soft gradients and low-color scenes.
-- Reference image overlay — load a photo or concept sheet and trace it directly on top of the grid.
-- Import/export project files — save artwork as JSON or indexed pixel data for easier project portability.
+The [living feature roadmap](features.md) tracks future work, feature status, and the workflow for planning and shipping one feature at a time.
 
 ## Desktop workflow
 This project is optimized for laptop and desktop use first. Every grid uses fixed 44px squares, twice the original 22px baseline, so cells never become cramped or unreadable. Larger grids extend beyond the available viewport and can be scrolled horizontally and vertically while keeping all numbered guides visible.
