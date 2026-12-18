@@ -11,6 +11,7 @@ A desktop-first browser app for detailed pixel art, charted crochet patterns, an
 - Directional canvas expansion and cropping with 9-anchor positioning
 - Image import and conversion modal — upload a PNG/JPG or paste an image from the clipboard (via the Paste Image button or `Ctrl+V`), preview it, set custom or auto-aspect target dimensions, and choose between **Auto-Plot** (fits the full image within the grid without cropping, with a configurable 2–64 color limit) or **Trace Mode** (reference overlay with nudge controls)
 - PNG export that includes the pixel art plus the numbered guide sheet for pattern reference
+- Accurate pointer editing and trace interactions that stay aligned with grid cells when the canvas or square size changes
 
 ## Features
 - Pen tool — click and drag to paint cells
@@ -28,12 +29,13 @@ A desktop-first browser app for detailed pixel art, charted crochet patterns, an
 - Local save — keep the project in the browser between sessions until the user explicitly deletes it
 - Delete Saved Work — permanently clear the stored artwork and reset to a blank 32x32 grid
 - PNG export — download a numbered pattern sheet built for crochet, tapestry, and pixel reference work
+- Responsive canvas alignment — pointer selection, painting, and drawing follow the intrinsic canvas grid correctly at every supported square size
 
 ## Future pixel art features to explore
 The [living feature roadmap](features.md) tracks future work, feature status, and the workflow for planning and shipping one feature at a time.
 
 ## Desktop workflow
-This project is optimized for laptop and desktop use first. Every grid uses fixed 44px squares, twice the original 22px baseline, so cells never become cramped or unreadable. Larger grids extend beyond the available viewport and can be scrolled horizontally and vertically while keeping all numbered guides visible.
+This project is optimized for laptop and desktop use first. The Square Size control adjusts cells from 14px to 44px, with a 28px default, so the same grid can remain compact or become easier to trace. Larger grids extend beyond the available viewport and can be scrolled horizontally and vertically while keeping the numbered guides visible. Pointer and drawing coordinates are scaled from the displayed canvas to the actual grid, preventing misalignment as the canvas size changes.
 
 ## How to run
 Clone the repository:

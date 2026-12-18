@@ -58,6 +58,7 @@ No features are currently in progress.
 
 ## Done
 
+- **Done — Accurate canvas pointer alignment:** Map pointer input through the canvas display bounds into intrinsic grid coordinates and keep the canvas from stretching in flex layouts. Painting, row selection, and trace interaction remain aligned across supported grid sizes and square-size settings.
 - **Done — Auto-Plot color limit:** Let users set a maximum of 2–64 colors (default 16) and group nearby image colors with frequency-weighted median-cut quantization. Transparent pixels remain white and count toward the limit; generated colors are available in the palette. Trace mode is unchanged.
 - **Done — Preserve full image in small Auto-Plot grids:** Fit the source image inside the target grid without cropping or distorting its aspect ratio; center it and leave unused cells white.
 - **Done — Subtle, toggleable cell guides:** Keep guides available, make their editor rendering less prominent, and allow temporary hiding. PNG pattern exports continue to include the guide grid.
