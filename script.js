@@ -7,6 +7,8 @@ let gridHeight = 32;
 let cellSize = 28;
 let grid = [];
 let currentColor = "#000000";
+let importedColors = [];
+let showGridGuides = true;
 let currentTool = "pen";
 let currentMode = "draw";
 let currentAnchor = "center";
@@ -249,8 +251,10 @@ function clearTraceOverlay() {
 
 function getCellFromMouse(event) {
   const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
+  if (!rect.width || !rect.height) return null;
+
+  const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+  const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
 
   const col = Math.floor((x - gridOriginX) / cellSize);
   const row = Math.floor((y - gridOriginY) / cellSize);
@@ -343,17 +347,22 @@ function floodFill(row, col, newColor) {
 function buildPalette() {
   const palette = document.getElementById("color-palette");
   palette.innerHTML = "";
-  PRESET_COLORS.forEach((color, index) => {
+  const colors = [...new Set([...PRESET_COLORS, ...importedColors])];
+  colors.forEach((color) => {
+    const presetIndex = PRESET_COLORS.indexOf(color);
+    const colorName = presetIndex >= 0
+      ? COLOR_NAMES[presetIndex] || "Custom"
+      : `Imported #${color.slice(1)}`;
     const swatch = document.createElement("button");
     swatch.type = "button";
     swatch.classList.add("color-swatch");
-    swatch.setAttribute("aria-label", `${COLOR_NAMES[index] || "Custom"} ${color}`);
+    swatch.setAttribute("aria-label", `${colorName} ${color}`);
     const colorBlock = document.createElement("span");
     colorBlock.className = "swatch-color";
     colorBlock.style.backgroundColor = color;
     const label = document.createElement("span");
     label.className = "swatch-label";
-    label.textContent = COLOR_NAMES[index] || color;
+    label.textContent = colorName;
     swatch.append(colorBlock, label);
     if (color === currentColor) {
       swatch.classList.add("active");
@@ -457,9 +466,14 @@ function render() {
       }
       ctx.restore();
 
-      ctx.strokeStyle = "#d6c9af";
-      ctx.lineWidth = 0.65;
-      ctx.strokeRect(cellX, cellY, cellSize, cellSize);
+      if (showGridGuides) {
+        ctx.save();
+        ctx.strokeStyle = "#3d3529";
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = 0.65;
+        ctx.strokeRect(cellX, cellY, cellSize, cellSize);
+        ctx.restore();
+      }
     }
   }
 
@@ -597,6 +611,12 @@ document.querySelectorAll(".anchor-btn").forEach((button) => {
 document.getElementById("undo-btn").addEventListener("click", undo);
 document.getElementById("redo-btn").addEventListener("click", redo);
 document.getElementById("delete-btn").addEventListener("click", deleteSavedArtwork);
+document.getElementById("grid-guides-toggle").addEventListener("click", (event) => {
+  showGridGuides = !showGridGuides;
+  event.currentTarget.textContent = showGridGuides ? "Hide Cell Guides" : "Show Cell Guides";
+  event.currentTarget.setAttribute("aria-pressed", String(showGridGuides));
+  render();
+});
 document.getElementById("clear-trace-btn").addEventListener("click", clearTraceOverlay);
 document.getElementById("open-color-btn").addEventListener("click", openColorModal);
 document.getElementById("close-color-btn").addEventListener("click", closeColorModal);
@@ -763,11 +783,107 @@ function colorDistance(rgb1, rgb2) {
   );
 }
 
+function quantizeColors(pixelColors, maxColors) {
+  const colorCounts = new Map();
+  for (const rgb of pixelColors) {
+    const key = rgb.join(",");
+    const entry = colorCounts.get(key);
+    if (entry) {
+      entry.count += 1;
+    } else {
+      colorCounts.set(key, { rgb, count: 1 });
+    }
+  }
+
+  let buckets = [[...colorCounts.values()]];
+  while (buckets.length < maxColors) {
+    let selectedBucketIndex = -1;
+    let selectedChannel = 0;
+    let largestScore = -1;
+
+    buckets.forEach((bucket, bucketIndex) => {
+      if (bucket.length < 2) return;
+
+      const min = [255, 255, 255];
+      const max = [0, 0, 0];
+      let weight = 0;
+      bucket.forEach(({ rgb, count }) => {
+        weight += count;
+        rgb.forEach((value, channel) => {
+          min[channel] = Math.min(min[channel], value);
+          max[channel] = Math.max(max[channel], value);
+        });
+      });
+
+      const ranges = max.map((value, channel) => value - min[channel]);
+      const channel = ranges.indexOf(Math.max(...ranges));
+      const score = ranges[channel] * weight;
+      if (score > largestScore) {
+        largestScore = score;
+        selectedBucketIndex = bucketIndex;
+        selectedChannel = channel;
+      }
+    });
+
+    if (selectedBucketIndex < 0) break;
+
+    const bucket = buckets[selectedBucketIndex]
+      .slice()
+      .sort((a, b) => a.rgb[selectedChannel] - b.rgb[selectedChannel]);
+    const totalWeight = bucket.reduce((sum, entry) => sum + entry.count, 0);
+    let accumulatedWeight = 0;
+    let splitIndex = 0;
+    while (splitIndex < bucket.length - 1 && accumulatedWeight < totalWeight / 2) {
+      accumulatedWeight += bucket[splitIndex].count;
+      splitIndex += 1;
+    }
+
+    buckets.splice(
+      selectedBucketIndex,
+      1,
+      bucket.slice(0, splitIndex),
+      bucket.slice(splitIndex),
+    );
+  }
+
+  const palette = buckets.map((bucket) => {
+    const totals = [0, 0, 0];
+    let totalWeight = 0;
+    bucket.forEach(({ rgb, count }) => {
+      totalWeight += count;
+      rgb.forEach((value, channel) => {
+        totals[channel] += value * count;
+      });
+    });
+    return rgbToHex(...totals.map((total) => Math.round(total / totalWeight)));
+  });
+
+  return [...new Set(palette)];
+}
+
 const importModal = document.getElementById("import-modal");
 const importWidthInput = document.getElementById("import-width");
 const importHeightInput = document.getElementById("import-height");
 const importAspectLock = document.getElementById("import-aspect-lock");
 const importPreviewImg = document.getElementById("import-preview-img");
+const importMaxColorsInput = document.getElementById("import-max-colors");
+const importColorLimitControl = document.getElementById("import-color-limit-control");
+
+function updateImportColorLimitVisibility() {
+    const mode = document.querySelector('input[name="import-mode"]:checked').value;
+    importColorLimitControl.hidden = mode !== "autoplot";
+}
+
+function drawImageContain(context, image, targetWidth, targetHeight) {
+    const scale = Math.min(targetWidth / image.width, targetHeight / image.height);
+    const drawWidth = image.width * scale;
+    const drawHeight = image.height * scale;
+    const x = (targetWidth - drawWidth) / 2;
+    const y = (targetHeight - drawHeight) / 2;
+
+    context.drawImage(image, x, y, drawWidth, drawHeight);
+    return { x, y, width: drawWidth, height: drawHeight };
+}
 
 function processImportImage(imgSrc) {
     const img = new Image();
@@ -877,6 +993,10 @@ importHeightInput.addEventListener("input", () => {
     }
 });
 
+document.querySelectorAll('input[name="import-mode"]').forEach((input) => {
+    input.addEventListener("change", updateImportColorLimitVisibility);
+});
+
 document.getElementById("confirm-import-btn").addEventListener("click", () => {
     if (!pendingImportImage) return;
 
@@ -896,9 +1016,12 @@ document.getElementById("confirm-import-btn").addEventListener("click", () => {
         tempCanvas.width = targetW;
         tempCanvas.height = targetH;
         const tempCtx = tempCanvas.getContext("2d");
-        tempCtx.drawImage(pendingImportImage, 0, 0, targetW, targetH);
+        const imageBounds = drawImageContain(tempCtx, pendingImportImage, targetW, targetH);
         const imgData = tempCtx.getImageData(0, 0, targetW, targetH).data;
-
+        const maxColors = Math.floor(clamp(Number(importMaxColorsInput.value) || 16, 2, 64));
+        const pixelColors = [];
+        const fixedWhitePixels = [];
+        let hasFixedWhitePixels = false;
         const newGrid = createEmptyGrid(targetW, targetH);
 
         for (let row = 0; row < targetH; row++) {
@@ -908,41 +1031,59 @@ document.getElementById("confirm-import-btn").addEventListener("click", () => {
                 const g = imgData[idx + 1];
                 const b = imgData[idx + 2];
                 const a = imgData[idx + 3];
+                const cellCenterX = col + 0.5;
+                const cellCenterY = row + 0.5;
+                const isPadding = cellCenterX < imageBounds.x
+                    || cellCenterX >= imageBounds.x + imageBounds.width
+                    || cellCenterY < imageBounds.y
+                    || cellCenterY >= imageBounds.y + imageBounds.height;
 
-                if (a < 128) {
-                    newGrid[row][col] = "#ffffff";
-                    continue;
-                }
-
-                const pixelRgb = [r, g, b];
-                let bestMatchColor = null;
-                let minDistance = Infinity;
-
-                for (const presetColor of PRESET_COLORS) {
-                    const presetRgb = hexToRgb(presetColor);
-                    const dist = colorDistance(pixelRgb, presetRgb);
-                    if (dist < minDistance) {
-                        minDistance = dist;
-                        bestMatchColor = presetColor;
-                    }
-                }
-
-                if (minDistance < 25) {
-                    newGrid[row][col] = bestMatchColor;
+                if (a < 128 || isPadding) {
+                    hasFixedWhitePixels = true;
+                    fixedWhitePixels.push(true);
+                    pixelColors.push([255, 255, 255]);
                 } else {
-                    const hex = rgbToHex(r, g, b);
-                    if (!PRESET_COLORS.includes(hex)) {
-                        if (PRESET_COLORS.length < 64) {
-                            PRESET_COLORS.push(hex);
-                            COLOR_NAMES.push(`Custom #${hex.replace('#','')}`);
-                        }
-                    }
-                    newGrid[row][col] = hex;
+                    fixedWhitePixels.push(false);
+                    pixelColors.push([r, g, b]);
                 }
             }
         }
 
+        const colorsToQuantize = hasFixedWhitePixels
+            ? pixelColors.filter((rgb) => rgb[0] !== 255 || rgb[1] !== 255 || rgb[2] !== 255)
+            : pixelColors;
+        const quantizedPalette = [...new Set(hasFixedWhitePixels
+            ? [
+                "#ffffff",
+                ...(colorsToQuantize.length ? quantizeColors(colorsToQuantize, maxColors - 1) : []),
+            ]
+            : quantizeColors(pixelColors, maxColors))];
+        const paletteRgb = quantizedPalette.map(hexToRgb);
+        let pixelIndex = 0;
+        for (let row = 0; row < targetH; row++) {
+            for (let col = 0; col < targetW; col++) {
+                if (fixedWhitePixels[pixelIndex]) {
+                    newGrid[row][col] = "#ffffff";
+                    pixelIndex += 1;
+                    continue;
+                }
+
+                const pixelRgb = pixelColors[pixelIndex++];
+                let bestMatchColor = quantizedPalette[0];
+                let minDistance = Infinity;
+                paletteRgb.forEach((colorRgb, colorIndex) => {
+                    const distance = colorDistance(pixelRgb, colorRgb);
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        bestMatchColor = quantizedPalette[colorIndex];
+                    }
+                });
+                newGrid[row][col] = bestMatchColor;
+            }
+        }
+
         grid = newGrid;
+        importedColors = quantizedPalette;
         buildPalette();
         setCurrentColor(currentColor);
         setMode("draw");
@@ -961,4 +1102,5 @@ document.getElementById("confirm-import-btn").addEventListener("click", () => {
 
 buildPalette();
 setCurrentColor(currentColor);
+updateImportColorLimitVisibility();
 init();

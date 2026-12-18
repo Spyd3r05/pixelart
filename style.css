@@ -49,6 +49,7 @@ main {
 
 canvas {
     flex: 0 0 auto;
+    align-self: flex-start;
     display: block;
     width: auto;
     height: auto;
@@ -354,6 +355,25 @@ input[type="range"] {
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+}
+
+.import-color-limit-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #8a7d6b;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.import-color-limit-control[hidden] {
+    display: none;
+}
+
+.import-fit-hint {
+    color: #8a7d6b;
+    font-size: 0.8rem;
 }
 
 .export-btn {
